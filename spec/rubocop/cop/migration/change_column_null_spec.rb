@@ -125,4 +125,51 @@ RSpec.describe RuboCop::Cop::Migration::ChangeColumnNull, :config do
       RUBY
     end
   end
+
+  context 'when `change_column_null` is called with a non-literal table name' do
+    it 'registers an offense without autocorrection' do
+      expect_offense(<<~RUBY)
+        def change
+          %i[users posts].each do |table|
+            change_column_null table, :name, false
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid simply setting `NOT NULL` constraint on an existing column in PostgreSQL.
+          end
+        end
+      RUBY
+
+      expect_no_corrections
+    end
+  end
+
+  context 'when `change_column_null` is called with a non-literal column name' do
+    it 'registers an offense without autocorrection' do
+      expect_offense(<<~RUBY)
+        def change
+          %i[name email].each do |column|
+            change_column_null :users, column, false
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid simply setting `NOT NULL` constraint on an existing column in PostgreSQL.
+          end
+        end
+      RUBY
+
+      expect_no_corrections
+    end
+  end
+
+  context 'when `t.change_null` is called in `change_table` with a non-literal table name' do
+    it 'registers an offense without autocorrection' do
+      expect_offense(<<~RUBY)
+        def change
+          %i[users posts].each do |table|
+            change_table table do |t|
+              t.change_null :name, false
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^ Avoid simply setting `NOT NULL` constraint on an existing column in PostgreSQL.
+            end
+          end
+        end
+      RUBY
+
+      expect_no_corrections
+    end
+  end
 end
