@@ -25,6 +25,8 @@ module RuboCop
       #     end
       #   end
       class AddIndexDuplicate < RuboCop::Cop::Base
+        include ::RuboCop::Migration::CopConcerns::LiteralName
+
         MSG = 'Avoid adding duplicate indexes.'
 
         RESTRICT_ON_SEND = %i[
@@ -107,12 +109,9 @@ module RuboCop
         # @return [Array<String>, nil]
         def indexed_column_names_from(node)
           indexed_columns_node = indexed_columns_node_from(node)
-          case indexed_columns_node&.type
-          when :array
-            indexed_columns_node.children.map { |child| child.value.to_s }
-          when :str, :sym
-            [indexed_columns_node.value.to_s]
-          end
+          column_nodes = indexed_columns_node&.array_type? ? indexed_columns_node.children : [indexed_columns_node]
+          column_names = column_nodes.map { |column_node| literal_name_from(column_node) }
+          column_names unless column_names.include?(nil)
         end
 
         # @param node [RuboCop::AST::SendNode]
@@ -149,10 +148,7 @@ module RuboCop
         # @param node [RuboCop::AST::SendNode]
         # @return [String, nil]
         def table_name_from(node)
-          table_name_value_node = table_name_value_node_from(node)
-          return unless table_name_value_node.respond_to?(:value)
-
-          table_name_value_node.value.to_s
+          literal_name_from(table_name_value_node_from(node))
         end
 
         # @param node [RuboCop::AST::SendNode]

@@ -77,4 +77,24 @@ RSpec.describe RuboCop::Cop::Migration::AddIndexDuplicate, :config do
       RUBY
     end
   end
+
+  context 'when the table name is not a literal' do
+    it 'does not register an offense' do
+      expect_no_offenses(<<~RUBY)
+        %i[users posts].each do |table|
+          add_index table, :name
+        end
+      RUBY
+    end
+  end
+
+  context 'when a column name is not a literal' do
+    it 'does not register an offense' do
+      expect_no_offenses(<<~RUBY)
+        %i[email created_at].each do |column|
+          add_index :users, [:name, column]
+        end
+      RUBY
+    end
+  end
 end
