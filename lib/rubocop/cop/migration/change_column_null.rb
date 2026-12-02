@@ -50,6 +50,8 @@ module RuboCop
       class ChangeColumnNull < RuboCop::Cop::Base
         extend AutoCorrector
 
+        include ::RuboCop::Migration::CopConcerns::LiteralName
+
         MSG = 'Avoid simply setting `NOT NULL` constraint on an existing column in PostgreSQL.'
 
         MSG_FOR_ALLOW_NULL_IN_CHANGE = 'Allow NULL in `up` instead of `change`, ' \
@@ -117,11 +119,15 @@ module RuboCop
           corrector,
           node
         )
+          column_name = find_column_name_from_change_column_null(node)
+          table_name = find_table_name_from_change_column_null(node)
+          return unless column_name && table_name
+
           corrector.replace(
             node,
             format_add_check_constraint(
-              column_name: find_column_name_from_change_column_null(node),
-              table_name: find_table_name_from_change_column_null(node)
+              column_name: column_name,
+              table_name: table_name
             )
           )
         end
@@ -133,13 +139,17 @@ module RuboCop
           corrector,
           node
         )
+          column_name = find_column_name_from_change_null(node)
+          table_name = find_table_name_from_change_null(node)
+          return unless column_name && table_name
+
           corrector.replace(
             node.location.selector.with(
               end_pos: node.source_range.end_pos
             ),
             format_check_constraint(
-              column_name: find_column_name_from_change_null(node),
-              table_name: find_table_name_from_change_null(node)
+              column_name: column_name,
+              table_name: table_name
             )
           )
         end
@@ -166,27 +176,27 @@ module RuboCop
         end
 
         # @param node [RuboCop::AST::SendNode]
-        # @return [String]
+        # @return [String, nil]
         def find_column_name_from_change_column_null(node)
-          node.arguments[1].value.to_s
+          literal_name_from(node.arguments[1])
         end
 
         # @param node [RuboCop::AST::SendNode]
-        # @return [String]
+        # @return [String, nil]
         def find_column_name_from_change_null(node)
-          node.first_argument.value.to_s
+          literal_name_from(node.first_argument)
         end
 
         # @param node [RuboCop::AST::SendNode]
-        # @return [String]
+        # @return [String, nil]
         def find_table_name_from_change_column_null(node)
-          node.first_argument.value.to_s
+          literal_name_from(node.first_argument)
         end
 
         # @param node [RuboCop::AST::SendNode]
-        # @return [String]
+        # @return [String, nil]
         def find_table_name_from_change_null(node)
-          find_ancestor_change_table(node).send_node.first_argument.value.to_s
+          literal_name_from(find_ancestor_change_table(node).send_node.first_argument)
         end
 
         # @param column_name [String]
