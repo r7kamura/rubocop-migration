@@ -164,4 +164,32 @@ RSpec.describe RuboCop::Cop::Migration::RemoveColumn, :config do
       RUBY
     end
   end
+
+  context 'when the table name is not a literal' do
+    it 'does not register an offense' do
+      expect_no_offenses(<<~RUBY)
+        class RemoveSomeColumn < ActiveRecord::Migration[7.0]
+          def change
+            %i[users posts].each do |table|
+              remove_column table, :some_column
+            end
+          end
+        end
+      RUBY
+    end
+  end
+
+  context 'when the column name is not a literal' do
+    it 'does not register an offense' do
+      expect_no_offenses(<<~RUBY)
+        class RemoveUsersColumns < ActiveRecord::Migration[7.0]
+          def change
+            %i[some_column other_column].each do |column|
+              remove_column :users, column
+            end
+          end
+        end
+      RUBY
+    end
+  end
 end
