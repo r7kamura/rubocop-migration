@@ -38,6 +38,8 @@ module RuboCop
       #     end
       #   end
       class RemoveColumn < RuboCop::Cop::Base
+        include ::RuboCop::Migration::CopConcerns::LiteralName
+
         MSG = 'Make sure the column is already ignored by the running app before removing it.'
 
         RESTRICT_ON_SEND = %i[
@@ -114,7 +116,7 @@ module RuboCop
         # @param node [RuboCop::AST::SendNode]
         # @return [String, nil]
         def find_column_name_from(node)
-          node.arguments[1].value&.to_s
+          literal_name_from(node.arguments[1])
         end
 
         # @param table_name [String]
@@ -140,20 +142,18 @@ module RuboCop
         # @param node [RuboCop::AST::SendNode]
         # @return [String, nil]
         def find_table_name_from(node)
-          table_name_node = node.first_argument
-          table_name_node.value&.to_s if table_name_node.respond_to?(:value)
+          literal_name_from(node.first_argument)
         end
 
-        # @note This method returns `true` if the table name cannot be determined.
+        # @note This method returns `true` if the table name or the column name cannot be determined.
         # @param node [RuboCop::AST::SendNode]
         # @return [Boolean]
         def ignored?(node)
           table_name = find_table_name_from(node)
-          return true unless table_name
+          column_name = find_column_name_from(node)
+          return true unless table_name && column_name
 
-          find_ignored_column_names_from(table_name).include?(
-            find_column_name_from(node)
-          )
+          find_ignored_column_names_from(table_name).include?(column_name)
         end
 
         # @note Tries `accounts_user.rb` first, then namespaces such as `accounts/user.rb`.
